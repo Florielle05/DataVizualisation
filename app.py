@@ -19,14 +19,11 @@ from utils.metrics import (
     safe_rate,
 )
 from utils.referentials import REGIONS, load_geojson
+from utils.style import (BLUE, GREY, MAP_SCALE, PINK, SKY, STATUS_COLORS, YEAR_COLORS,
+                         apply_style, hero, note, page_header, sidebar_brand)
 
 st.set_page_config(page_title="Tap Water Quality Monitor", page_icon="💧", layout="wide")
-
-# A small fixed palette, used everywhere so a colour always means the same thing
-BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#8c8c8c"
-YEAR_COLORS = {2023: "#b6d5f8", 2024: "#6aabf1", 2025: "#2370cd", 2026: ORANGE}
-STATUS_COLORS = {"Priority": "#d63c3c", "Watch": "#f2a600", "OK": "#2e9e4a"}
-BLUES = ["#eef5fe", "#b6d5f8", "#6aabf1", "#257de0", "#1757ac", "#0e3d7e"]
+apply_style()  # colours, fonts, animations: see utils/style.py
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -35,8 +32,7 @@ YEARS = sorted(data["monthly"]["year"].unique())
 LATEST, YTD_MONTH = data["latest_year"], data["ytd_month"]
 
 # ---------------------------------------------------------------- sidebar
-st.sidebar.title("💧 Tap Water Quality")
-st.sidebar.caption("Decision-support dashboard for drinking water safety in France")
+sidebar_brand()
 
 PAGES = [
     "1. Problem",
@@ -75,6 +71,8 @@ st.sidebar.divider()
 st.sidebar.caption(
     "Source: Ministère de la Santé, *Résultats du contrôle sanitaire de l'eau "
     "distribuée commune par commune*, data.gouv.fr, Licence Ouverte 2.0.")
+st.sidebar.markdown('<div class="signature">Made by Florielle · BDML individual project</div>',
+                    unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- helpers
@@ -101,23 +99,18 @@ def scope_label():
 
 # ================================================================ 1. PROBLEM
 if page == PAGES[0]:
-    st.title("Is tap water safe everywhere in France?")
-    st.markdown(
-        """
-Tap water is the most monitored food product in France. Every year the regional
-health agencies (**ARS**) take around 300,000 samples and run more than 10 million
-lab analyses on it. Most of the time the result is good news. But "most of the
-time" hides real differences: some areas regularly get water that breaks the
-microbiological limits, others live with pesticide residues or nitrates above
-the legal threshold.
-
-This dashboard turns the official control results into a decision tool.
-        """
+    page_header(1, "The problem", "Is tap water safe everywhere in France?", highlight="everywhere")
+    hero(
+        "Good on average. Not everywhere.",
+        "Tap water is the most monitored food product in France. Most results are good news, "
+        "but some areas keep getting water with bacteria, pesticide residues or too much nitrate. "
+        "This dashboard turns the official control results into a decision tool.",
+        ["~300,000 samples a year", "10+ million lab analyses", "35,000 communes", "4 years: 2023 → 2026"],
     )
 
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("👤 Who is it for?")
+        st.subheader("Who is it for?")
         st.markdown(
             """
 A **regional health agency (ARS) manager**, or the health-environment team of a
@@ -130,7 +123,7 @@ prefecture. They need to decide:
             """
         )
     with c2:
-        st.subheader("❓ Questions this dashboard answers")
+        st.subheader("Questions this dashboard answers")
         st.markdown(
             """
 1. **How compliant is tap water overall, and is it getting better?** (page 3)
@@ -161,7 +154,7 @@ tracked separately because they have different causes and different fixes:
 
 # ================================================================ 2. DATA
 elif page == PAGES[1]:
-    st.title("The data and how it was cleaned")
+    page_header(2, "The data", "The data and how it was cleaned", highlight="cleaned")
 
     st.markdown(
         """
@@ -269,7 +262,7 @@ tables (about 5 MB in total). The main steps:
 
 # ================================================================ 3. KPI OVERVIEW
 elif page == PAGES[2]:
-    st.title(f"KPI overview, {scope_label()} – {period_label}")
+    page_header(3, "Key numbers", f"KPI overview, {scope_label()} – {period_label}", highlight="KPI overview")
     st.caption("Change shown against the same period of the previous year.")
 
     k = headline_kpis(data, year, ytd, SELECTED_DEPTS)
@@ -331,8 +324,8 @@ elif page == PAGES[2]:
         fig.update_layout(yaxis_title="Microbiological non-compliance (%)", height=380,
                           margin=dict(t=10, b=10), legend=dict(orientation="h", y=1.1),
                           hovermode="x unified")
-        st.plotly_chart(fig, width="stretch")
-        st.caption("Monthly share of samples failing the microbiological limits. "
+        st.plotly_chart(fig, width="stretch", theme=None)
+        note("Monthly share of samples failing the microbiological limits. "
                    "The rate roughly triples between winter and late summer: warm water "
                    "and storms favour bacterial growth, and some small networks struggle "
                    "with disinfection.")
@@ -347,19 +340,19 @@ elif page == PAGES[2]:
                          "Physico-chemical": 100 - kk["chim_compliance"]})
         yy = pd.DataFrame(rows).melt("year", var_name="type", value_name="nc")
         fig = px.bar(yy, x="year", y="nc", color="type", barmode="group",
-                     color_discrete_map={"Microbiological": BLUE, "Physico-chemical": ORANGE},
+                     color_discrete_map={"Microbiological": BLUE, "Physico-chemical": PINK},
                      text=yy["nc"].map(lambda v: f"{v:.1f}%"))
         fig.update_traces(textposition="outside", hovertemplate="%{x}: %{y:.2f}%<extra></extra>")
         fig.update_layout(yaxis_title="Non-compliant samples (%)", xaxis_title=None, height=380,
                           margin=dict(t=10, b=10), legend=dict(orientation="h", y=1.1, title=None))
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         st.caption(f"Every year is cut at January-{MONTHS[YTD_MONTH - 1]} here, because {LATEST} "
                    "stops there. Comparing a partial year with full years would be misleading.")
 
 
 # ================================================================ 4. TERRITORIES
 elif page == PAGES[3]:
-    st.title(f"Where are the problems? – {period_label}")
+    page_header(4, "Territories", f"Where are the problems? – {period_label}", highlight="problems")
 
     sc = scorecard()
     metrics = {
@@ -377,14 +370,14 @@ elif page == PAGES[3]:
         # choropleth_map with a blank style: no basemap tiles to download, works offline
         fig = px.choropleth_map(
             sc, geojson=load_geojson(), locations="dept", featureidkey="properties.code",
-            color=metric, color_continuous_scale=BLUES, hover_name="dept_name",
+            color=metric, color_continuous_scale=MAP_SCALE, hover_name="dept_name",
             hover_data={"dept": True, "region": True, metric: ":.2f", "status": True},
             labels={metric: choice}, map_style="white-bg",
             center={"lat": 46.6, "lon": 2.4}, zoom=4.3, opacity=0.9,
         )
         fig.update_layout(height=560, margin=dict(l=0, r=0, t=0, b=0),
                           coloraxis_colorbar=dict(title=None, thickness=12))
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         st.caption("Mainland France only on the map; overseas départements are in the ranking and table.")
 
     with c2:
@@ -400,12 +393,14 @@ elif page == PAGES[3]:
             nat = sc["nat_chim_nc_rate"].iloc[0] if len(sc) else None
         if nat is not None:
             fig.add_vline(x=nat, line_dash="dash", line_color=GREY,
-                          annotation_text=f"France {nat:.1f}%", annotation_position="bottom right")
-        fig.update_layout(height=560, margin=dict(t=30, b=10),
-                          legend=dict(title=None, orientation="h", y=1.08, x=0),
+                          annotation_text=f"France {nat:.1f}%", annotation_position="top right",
+                          annotation_font_color=GREY)
+        fig.update_layout(height=560, margin=dict(t=60, b=10),
+                          legend=dict(title=None, orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0,
+                                      entrywidth=80),
                           yaxis=dict(categoryorder="total ascending"))
         st.subheader("Top 15")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
 
     st.divider()
     st.subheader("Two different problems, two different maps")
@@ -426,8 +421,8 @@ elif page == PAGES[3]:
             fig.add_annotation(x=r["bact_nc_rate"], y=r["chim_nc_rate"], text=r["dept_name"],
                                showarrow=False, yshift=14, font=dict(size=11))
     fig.update_layout(height=480, margin=dict(t=10), legend=dict(title="Status"))
-    st.plotly_chart(fig, width="stretch")
-    st.caption(
+    st.plotly_chart(fig, width="stretch", theme=None)
+    note(
         "Each bubble is a département (size = number of samples); dotted lines are the national rates. "
         "Départements with bacteria problems (right) are rarely the ones with chemical problems (top): "
         "mountain and rural areas on one side, large farming plains on the other.")
@@ -453,7 +448,7 @@ elif page == PAGES[3]:
         "France": agg_rates(scorecard_all),
     }).reset_index(names="indicator").melt("indicator", var_name="scope", value_name="value")
     fig = px.bar(bench, x="indicator", y="value", color="scope", barmode="group",
-                 color_discrete_sequence=[ORANGE, AQUA, BLUE], text=bench["value"].map(lambda v: f"{v:.1f}"))
+                 color_discrete_sequence=[PINK, SKY, BLUE], text=bench["value"].map(lambda v: f"{v:.1f}"))
     fig.update_traces(textposition="outside")
     fig.update_layout(height=380, xaxis_title=None, yaxis_title="%", legend=dict(title=None, orientation="h", y=1.12),
                       margin=dict(t=10))
@@ -495,7 +490,7 @@ elif page == PAGES[3]:
 
 # ================================================================ 5. WHAT GOES WRONG
 elif page == PAGES[4]:
-    st.title(f"What causes non-compliance? – {period_label}")
+    page_header(5, "Causes", f"What causes non-compliance? – {period_label}", highlight="causes")
     p = data["params"]
     if SELECTED_DEPTS:
         p = p[p["dept"].isin(SELECTED_DEPTS)]
@@ -515,8 +510,8 @@ elif page == PAGES[4]:
         fig.update_traces(textposition="outside", cliponaxis=False)
         fig.update_xaxes(range=[0, fam[e_col].max() * 1.15])
         fig.update_layout(height=400, margin=dict(t=10))
-        st.plotly_chart(fig, width="stretch")
-        st.caption("Pesticides (mostly their breakdown products, the *metabolites*) are by far "
+        st.plotly_chart(fig, width="stretch", theme=None)
+        note("Pesticides (mostly their breakdown products, the <i>metabolites</i>) are by far "
                    "the first cause of exceedances, ahead of bacteria and nitrates.")
 
     with c2:
@@ -536,7 +531,7 @@ elif page == PAGES[4]:
         fig.update_yaxes(matches=None, showticklabels=True)
         fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
         fig.update_layout(height=400, margin=dict(t=30))
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         st.caption(f"Exceedance rate per family, January-{MONTHS[YTD_MONTH - 1]} of each year. "
                    "Each panel has its own scale.")
 
@@ -569,7 +564,7 @@ elif page == PAGES[4]:
         fig.add_vline(x=25, line_dash="dot", line_color=GREY, annotation_text="25 mg/L guide level",
                       annotation_position="top left")
         fig.update_layout(height=360, yaxis_title="Networks", margin=dict(t=10), bargap=0.05)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         over = (u["nitrates_mean"] > 50).sum()
         between = ((u["nitrates_mean"] > 25) & (u["nitrates_mean"] <= 50)).sum()
         st.caption(f"{len(u):,} networks with nitrate measurements. {over} have an average above "
@@ -585,7 +580,7 @@ elif page == PAGES[4]:
                     text=pf["analyses"].map("{:,}".format), textposition="outside")
         fig.update_layout(height=360, yaxis_title="PFAS analyses (sum of 20)", margin=dict(t=10),
                           showlegend=False)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         st.caption(" · ".join(f"{r.year}: {int(r.exceedances)} above 0.1 µg/L ({r.rate:.1f}%)"
                               for r in pf.itertuples()) +
                    f". {LATEST} is partial. Systematic PFAS testing became compulsory in January 2026, "
@@ -594,7 +589,7 @@ elif page == PAGES[4]:
 
 # ================================================================ 6. DRILL-DOWN
 elif page == PAGES[5]:
-    st.title("Drill-down: département → communes → networks")
+    page_header(6, "Zoom in", "Drill-down: département → communes → networks", highlight="Drill-down")
     sc_all = dept_scorecard(data, year, ytd)
     options = sc_all if not SELECTED_DEPTS else sc_all[sc_all["dept"].isin(SELECTED_DEPTS)]
     options = options.sort_values("attention_score", ascending=False)
@@ -632,7 +627,7 @@ elif page == PAGES[5]:
                         marker=dict(size=13, color="rgba(0,0,0,0)", line=dict(color="#d63c3c", width=2.5)))
     fig.update_layout(height=380, yaxis_title="Non-compliant samples (%)", hovermode="x unified",
                       legend=dict(orientation="h", y=1.12), margin=dict(t=10))
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
 
     st.subheader("Communes")
     com = data["communes"][(data["communes"]["year"] == year) & (data["communes"]["dept"] == dept)].copy()
@@ -679,7 +674,7 @@ elif page == PAGES[5]:
 
 # ================================================================ 7. INSIGHTS
 elif page == PAGES[6]:
-    st.title(f"Insights and recommendations – {period_label}")
+    page_header(7, "So what?", f"Insights and recommendations – {period_label}", highlight="recommendations")
     sc = dept_scorecard(data, year, ytd)
     k = headline_kpis(data, year, ytd)
     kp = headline_kpis(data, year - 1, ytd) if year - 1 in YEARS else None
