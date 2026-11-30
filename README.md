@@ -154,7 +154,8 @@ DataVizualisation/
 ├── utils/
 │   ├── data.py            # cached loading of the processed tables
 │   ├── metrics.py         # KPI definitions, scorecard, anomaly detection
-│   └── referentials.py    # département names, regions, map outlines
+│   ├── referentials.py    # département names, regions, map outlines
+│   └── style.py           # colours, fonts, animations, plotly theme
 ├── data/
 │   ├── processed/         # parquet tables used by the app + data_quality.csv
 │   ├── geo/               # départements geojson
