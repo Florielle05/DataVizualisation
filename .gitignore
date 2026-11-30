@@ -1,0 +1,8 @@
+# raw downloads from data.gouv.fr (~250 MB each), rebuilt by prepare_data.py
+data/raw/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.streamlit/secrets.toml

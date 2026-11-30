@@ -1,0 +1,5 @@
+year,plv_rows,plv_exact_duplicates,plv_distinct_samples,plv_missing_date,plv_missing_conformity,plv_upstream_samples_share,plv_rows_kept,first_date,last_date,results_with_limit,results_missing_value,results_negative_value,results_unparsed_limit,results_exact_duplicates,com_udi_rows,com_udi_duplicates,communes,communes_without_sample,udi_without_commune
+2026,232279,0,179794,0,2,0.3037,232277,2026-01-02,2026-09-30,5262282,5889,3,0,32,49503,3166,34815,0,0
+2025,409398,0,295134,0,4,0.4575,409394,2025-01-02,2025-12-31,6764889,33395,0,0,860,49805,3162,34818,1,0
+2024,408520,0,291616,0,3,0.4639,408517,2024-01-02,2024-12-31,6993417,4740,1,0,684,49672,3117,34861,0,0
+2023,411970,0,292739,0,1,0.4628,411969,2023-01-02,2023-12-31,7153457,7079,0,0,135,49673,3157,34857,0,0
